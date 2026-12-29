@@ -85,8 +85,9 @@ test('匯出紀錄：檔案裡的筆數和畫面上一樣', async ({ page }) => 
   await open(page, '/log?q=IV-2612-043');
   const count = Number((await page.locator('#log-count').innerText()).replace(/\D/g, ''));
   expect(count).toBeGreaterThan(0);
-  const waiting = page.waitForEvent('download');
   await page.locator('#log-export').click();
+  const waiting = page.waitForEvent('download');
+  await page.locator('#csv-link').click();
   const csv = await readFile(await (await waiting).path(), 'utf8');
   expect(csv.trimEnd().split('\r\n')).toHaveLength(count + 1);
 });
