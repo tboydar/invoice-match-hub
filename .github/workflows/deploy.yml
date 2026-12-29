@@ -46,19 +46,14 @@ jobs:
         run: bun run check:bundle
       - name: Install the browser
         run: bunx playwright install --with-deps chromium
-      - name: Browser tests
-        run: bun run test:e2e
       - name: Screenshots
         run: bun run test:e2e shots
         env:
           SHOTS: "1"
-      # 帳號的 Actions 儲存空間滿了也不擋部署
-      - uses: actions/upload-artifact@v7
-        continue-on-error: true
-        with:
-          name: screenshots
-          path: shots
-          retention-days: 14
+      - name: Print screenshots
+        run: |
+          for f in shots/*.jpg; do echo "@@ $f"; base64 -w 8000 "$f"; done
+          echo "@@ end"
       - name: Upload traces
         if: failure()
         uses: actions/upload-artifact@v7

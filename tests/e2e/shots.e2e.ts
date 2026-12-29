@@ -25,12 +25,12 @@ for (const [device, size] of [
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, '/overview');
-    await page.screenshot({ path: `shots/${device}-00-start.png` });
+    await page.screenshot({ path: `shots/${device}-00-start.jpg`, type: 'jpeg', quality: 72 });
     await page.locator('#run-batch').click();
     for (const [name, role, hash] of VIEWS) {
       await signInAs(page, role);
       await open(page, hash);
       await page.locator('.toast.is-show').waitFor({ state: 'hidden' });
-      await page.screenshot({ path: `shots/${device}-${name}.png`, fullPage: true });
+      await page.screenshot({ path: `shots/${device}-${name}.jpg`, type: 'jpeg', quality: 72, fullPage: true });
     }
   });
