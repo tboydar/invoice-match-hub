@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { guard, open, overflowing, PAGES, PHONE, ROLES, signInAs } from './helpers';
+import { guard, open, overflowing, PAGES, PHONE, ROLES, scrolling, signInAs } from './helpers';
 
 guard();
 
@@ -48,9 +48,34 @@ for (const [name, size] of [
       for (const hash of SHOWN) {
         await open(page, hash);
         expect([role, hash, await overflowing(page)]).toEqual([role, hash, []]);
+        expect([role, hash, await scrolling(page, '.table-wrap')]).toEqual([role, hash, []]);
       }
     }
   });
+
+test('電腦：每一種版面的發票原文都看得完整', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '/overview');
+  await page.locator('#run-batch').click();
+  for (let n = 41; n <= 53; n++) {
+    await open(page, `/invoices?invoice=IV-2612-0${n}`);
+    await expect(page.locator('#record')).toHaveAttribute('aria-label', `IV-2612-0${n}`);
+    expect([n, await scrolling(page, '.table-wrap, .paper')]).toEqual([n, []]);
+  }
+});
+
+test('手機：改欄位時，原文會捲到那個值', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, '/invoices?invoice=IV-2612-041');
+  await page.locator('#do-read').click();
+  await page.locator('button[data-path="total"]').click();
+  const value = page.locator('[data-mark="total"]');
+  await expect(value).toHaveClass(/is-on/);
+  const [box, paper] = [await value.boundingBox(), await page.locator('.paper').boundingBox()];
+  if (!box || !paper) throw new Error('找不到原文');
+  expect(box.x).toBeGreaterThanOrEqual(paper.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(paper.x + paper.width);
+});
 
 test('手機：選單收起來，打開後可以換頁', async ({ page }) => {
   await page.setViewportSize(PHONE);

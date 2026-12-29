@@ -60,14 +60,16 @@ export interface Column<R> {
   num?: boolean;
   /** 不換行（日期、短欄位）。 */
   tight?: boolean;
+  /** 手機上一列變成一塊時，這一欄自己佔一行（長文字）。 */
+  wide?: boolean;
 }
 
 export function table<R>(caption: string, columns: Column<R>[], rows: R[], empty: string, selected?: (row: R) => boolean): Safe {
   if (!rows.length) return html`<p class="panel-body muted">${empty}</p>`;
-  const cls = (c: Column<R>) => (c.num ? 'num' : c.tight ? 'tight' : '');
-  return html`<div class="table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="table">
+  const cls = (c: Column<R>) => `${c.num ? 'num' : c.tight ? 'tight' : ''}${c.wide ? ' is-wide' : ''}`.trim();
+  return html`<div class="table-wrap" tabindex="0" role="region" aria-label="${caption}"><table class="table is-cards">
     <thead><tr>${columns.map((c) => html`<th scope="col" class="${cls(c)}">${c.head}</th>`)}</tr></thead>
-    <tbody>${rows.map((r) => html`<tr class="${selected?.(r) ? 'is-selected' : ''}">${columns.map((c) => html`<td class="${cls(c)}">${c.cell(r)}</td>`)}</tr>`)}</tbody>
+    <tbody>${rows.map((r) => html`<tr class="${selected?.(r) ? 'is-selected' : ''}">${columns.map((c) => html`<td class="${cls(c)}" data-h="${c.head}">${c.cell(r)}</td>`)}</tr>`)}</tbody>
   </table></div>`;
 }
 

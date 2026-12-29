@@ -10,6 +10,7 @@ const VIEWS: [name: string, role: string, hash: string][] = [
   ['03-price-gap', 'ap', '/invoices?invoice=IV-2612-043'],
   ['04-misread', 'ap', '/invoices?invoice=IV-2612-046'],
   ['05-orders', 'wh', '/orders?po=PO-2612-035'],
+  ['10-orders', 'buyer', '/orders'],
   ['06-rules', 'admin', '/rules'],
   ['07-log', 'audit', '/log'],
   ['08-rbac', 'admin', '/rbac'],

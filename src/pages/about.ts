@@ -94,7 +94,7 @@ export function mount(root: HTMLElement): PageHandle {
             { head: '步驟', cell: (p) => p.step, tight: true },
             { head: '誰做的', cell: (p) => kindTag(p.kind), tight: true },
             { head: '狀況', cell: (p) => html`<b>${p.state}</b>`, tight: true },
-            { head: '說明', cell: (p) => p.what },
+            { head: '說明', cell: (p) => p.what, wide: true },
           ],
           parts(),
           '',
@@ -107,8 +107,8 @@ export function mount(root: HTMLElement): PageHandle {
         table(
           '劇本',
           [
-            { head: '劇本', cell: (s) => html`<b>${s.id}</b> ${s.name}` },
-            { head: '內容', cell: (s) => s.brief },
+            { head: '劇本', cell: (s) => html`<b>${s.id}</b> ${s.name}`, wide: true },
+            { head: '內容', cell: (s) => s.brief, wide: true },
             { head: '步數', cell: (s) => s.steps.length, num: true },
             {
               head: '',
@@ -127,9 +127,9 @@ export function mount(root: HTMLElement): PageHandle {
         table(
           '能力對照',
           [
-            { head: '能力', cell: (s) => html`<b>${s.name}</b>` },
-            { head: '做了什麼', cell: (s) => s.what },
-            { head: '在哪裡看', cell: spot },
+            { head: '能力', cell: (s) => html`<b>${s.name}</b>`, wide: true },
+            { head: '做了什麼', cell: (s) => s.what, wide: true },
+            { head: '在哪裡看', cell: spot, wide: true },
           ],
           SKILLS,
           '',

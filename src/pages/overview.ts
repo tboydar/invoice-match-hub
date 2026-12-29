@@ -38,7 +38,7 @@ function queue(): Safe {
   const columns: Column<Invoice>[] = [
     { head: '發票', cell: (i) => (can('page.invoices') ? invoiceLink(i.id) : i.id), tight: true },
     { head: '供應商', cell: (i) => sellerName(state, i) },
-    { head: '要做什麼', cell: (i) => (prefs.role === 'wh' && i.match?.poId ? html`登錄 ${orderLink(i.match.poId)} 的驗收` : todoText(i)) },
+    { head: '要做什麼', cell: (i) => (prefs.role === 'wh' && i.match?.poId ? html`登錄 ${orderLink(i.match.poId)} 的驗收` : todoText(i)), wide: true },
     { head: '狀態', cell: statusMark, tight: true },
   ];
   if (can('amount.view')) columns.splice(2, 0, { head: '發票金額', cell: (i) => (i.fields?.total ? money(i.fields.total) : '—'), num: true });
