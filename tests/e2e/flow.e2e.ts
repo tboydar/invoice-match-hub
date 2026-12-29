@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { guard, open, signInAs } from './helpers';
 
@@ -22,7 +23,8 @@ test('主要流程：預設角色讀取、登打、比對、決定，重新整�
   await page.reload();
   await expect(page.locator('#judge .is-final')).toContainText('照發票付款');
   await page.locator('#reset-btn').click();
-  await expect(page.locator('#do-read')).toBeVisible();
+  await page.locator('#do-reset').click();
+  await expect(page.locator('#do-read')).toHaveText('讀取這張發票');
 });
 
 for (const [id, end] of [
@@ -66,19 +68,25 @@ test('讀錯的欄位：用鍵盤打開、改好、按 Enter 存', async ({ page
 
 test('按下按鈕之後，鍵盤焦點不會掉回頁面最上面', async ({ page }) => {
   await open(page, '/invoices?invoice=IV-2612-041');
-  for (const id of ['#do-read', '#do-post']) {
-    await page.locator(id).focus();
+  for (const [press, then] of [
+    ['#do-read', '#do-post'],
+    ['#do-post', '#match'],
+  ]) {
+    await page.locator(press).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator(id)).toHaveCount(0);
-    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+    await expect(page.locator(then)).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector('#view')?.contains(document.activeElement))).toBe(true);
   }
 });
 
-test('匯出紀錄：內容和畫面上的筆數一樣', async ({ page }) => {
-  await open(page, '/log?q=IV-2612-007');
-  const count = Number(await page.locator('#log-count').innerText());
+test('匯出紀錄：檔案裡的筆數和畫面上一樣', async ({ page }) => {
+  await open(page, '/overview');
+  await signInAs(page, 'lead');
+  await open(page, '/log?q=IV-2612-043');
+  const count = Number((await page.locator('#log-count').innerText()).replace(/\D/g, ''));
+  expect(count).toBeGreaterThan(0);
+  const waiting = page.waitForEvent('download');
   await page.locator('#log-export').click();
-  await expect(page.locator('dialog[open]')).toContainText(`${count}`);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  const csv = await readFile(await (await waiting).path(), 'utf8');
+  expect(csv.trimEnd().split('\r\n')).toHaveLength(count + 1);
 });

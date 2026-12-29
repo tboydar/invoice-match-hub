@@ -11,7 +11,7 @@ test('首頁打得開，版號寫在 meta 裡', async ({ page }) => {
 
 test('七頁都打得開，重新整理後還在同一頁', async ({ page }) => {
   await open(page, '/overview');
-  await signInAs(page, 'admin');
+  await signInAs(page, 'lead');
   await expect(page.locator('#nav a')).toHaveCount(PAGES.length);
   for (const path of PAGES) {
     await page.locator(`#nav a[href="#${path}"]`).click();
