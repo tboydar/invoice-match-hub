@@ -859,9 +859,12 @@ button.cell:hover {
   color: var(--crit);
   font-weight: 600;
 }
-.lines th,
-.lines td {
-  padding: 4px 6px;
+/* .cell 自己有 6px 內縮，表頭加上去才會對齊 */
+.table.lines th {
+  padding: 6px 8px;
+}
+.table.lines td {
+  padding: 4px 2px;
 }
 .lines td:first-child {
   min-width: 130px;
@@ -1370,6 +1373,9 @@ summary {
   }
   .is-cards td:first-child {
     font-weight: 600;
+  }
+  .is-cards td:first-child .cell {
+    margin-left: -6px;
   }
   .is-cards .qty {
     width: calc(100% - 64px);

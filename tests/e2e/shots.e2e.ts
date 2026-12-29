@@ -34,4 +34,26 @@ for (const [device, size] of [
       await page.locator('.toast.is-show').waitFor({ state: 'hidden' });
       await page.screenshot({ path: `shots/${device}-${name}.jpg`, type: 'jpeg', quality: 72, fullPage: true });
     }
+    const shot = (name: string) => page.screenshot({ path: `shots/${device}-${name}.jpg`, type: 'jpeg', quality: 72 });
+    await signInAs(page, 'ap');
+    await open(page, '/invoices?invoice=IV-2612-046');
+    await page.locator('.toast.is-show').waitFor({ state: 'hidden' });
+    await page.locator('button[data-path="lines.0.amount"]').click();
+    await shot('11-edit');
+    await signInAs(page, 'audit');
+    await open(page, '/log');
+    await page.locator('.toast.is-show').waitFor({ state: 'hidden' });
+    await page.locator('details summary').first().click();
+    await shot('12-log-open');
+    await page.locator('#log-export').click();
+    await shot('13-export');
+    await page.keyboard.press('Escape');
+    await page.locator('#reset-btn').click();
+    await shot('14-reset');
+    await page.locator('#do-reset').click();
+    await page.selectOption('#scenario-select', 'B');
+    await page.locator('#scenario-start').click();
+    await page.locator('#scenario .btn-primary').click();
+    await page.locator('#scenario .btn-primary').click();
+    await shot('15-scenario');
   });

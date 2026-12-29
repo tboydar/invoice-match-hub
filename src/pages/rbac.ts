@@ -35,7 +35,7 @@ export function mount(root: HTMLElement): PageHandle {
         ${PERM_GROUPS.map((g) => html`<tbody><tr class="group"><th scope="rowgroup" colspan="${ROLES.length + 1}">${g.name}</th></tr>${g.perms.map((p) => html`<tr><th scope="row">${PERM_NAME[p]}</th>${ROLES.map((r) => cell(r, p, editable))}</tr>`)}</tbody>`)}
       </table></div><p class="panel-foot muted">底色較深的格子現在不能改，按下去會說明原因。</p></section>
       ${panel('conflicts', '不能給同一個角色的組合', `${CONFLICTS.length} 組`, html`<dl class="defs">${CONFLICTS.map(({ pair: [a, b], why }) => html`<div><dt>${PERM_NAME[a]} ／ ${PERM_NAME[b]}</dt><dd>${why}</dd></div>`)}</dl>`)}
-      ${panel('needs', '有先後的權限', '後面那一項要先有前面那一項', html`<dl class="defs">${(Object.entries(NEEDS) as [Perm, Perm][]).map(([p, need]) => html`<div><dt>${PERM_NAME[p]}</dt><dd>要先有「${PERM_NAME[need]}」</dd></div>`)}</dl>`)}
+      ${panel('needs', '有先後的權限', '少了前提，就不能給這一項', html`<dl class="defs">${(Object.entries(NEEDS) as [Perm, Perm][]).map(([p, need]) => html`<div><dt>${PERM_NAME[p]}</dt><dd>要先有「${PERM_NAME[need]}」</dd></div>`)}</dl>`)}
       ${panel('rbac-log', '修改紀錄', `${history.length} 筆`, history.length ? html`<ol class="log">${history.map((e) => logItem(e, true))}</ol>` : html`<p class="panel-body muted">還沒有人改過。</p>`)}
       </div>`,
     );
