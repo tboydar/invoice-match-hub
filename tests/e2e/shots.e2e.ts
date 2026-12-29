@@ -64,10 +64,10 @@ test('截圖 3D', async ({ page }) => {
   await open(page, '/overview');
   await page.locator('#scene canvas').waitFor();
   await page.waitForTimeout(6000);
-  await page.screenshot({ path: 'shots/desktop-20-3d-before.png' });
+  await page.screenshot({ path: 'shots/desktop-20-3d-before.jpg', type: 'jpeg', quality: 80 });
   await page.locator('#run-batch').click();
   await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'shots/desktop-21-3d-moving.png' });
+  await page.screenshot({ path: 'shots/desktop-21-3d-moving.jpg', type: 'jpeg', quality: 80 });
   await page.waitForTimeout(12_000);
-  await page.screenshot({ path: 'shots/desktop-22-3d-after.png', fullPage: true });
+  await page.screenshot({ path: 'shots/desktop-22-3d-after.jpg', type: 'jpeg', quality: 80, fullPage: true });
 });

@@ -51,9 +51,13 @@ jobs:
         env:
           SHOTS: "1"
       - name: Print screenshots
+        if: always()
         run: |
           for f in shots/*.jpg; do echo "@@ $f"; base64 -w 8000 "$f"; done
           echo "@@ end"
+      - name: Browser tests
+        if: always()
+        run: bun run test:e2e
       - name: Upload traces
         if: failure()
         continue-on-error: true
