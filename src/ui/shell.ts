@@ -10,6 +10,7 @@ import { ORG } from '../mock/org';
 import { mount as mountOverview } from '../pages/overview';
 import { $, $maybe, html, on, openModal, raw, setHtml, toast } from './dom';
 import { icon, logo, shape } from './icons';
+import { installTips } from './tip';
 import { attr } from './widgets';
 
 // 外殼分成兩層，刻意畫得不一樣：
@@ -53,6 +54,7 @@ export function mountShell(app: HTMLElement): void {
   const story = $('#scenario', bar);
   const top = $('#top', app);
   const view = $('#view', app);
+  installTips(view);
 
   function renderBar(): void {
     const { role } = store.prefs;
@@ -66,8 +68,15 @@ export function mountShell(app: HTMLElement): void {
     renderScenario();
   }
 
-  /** 劇本列：沒在走就選一個開始；在走就顯示第幾步、由誰做，以及下一步的按鈕。 */
+  /** 按完一步，剛按的按鈕會換成別的。鍵盤焦點接到下一步的按鈕，不要掉回頁面最上面。 */
   function renderScenario(): void {
+    const inside = story.contains(document.activeElement);
+    drawScenario();
+    if (inside && !story.contains(document.activeElement)) $('.btn-primary, select, #scenario-end', story).focus({ preventScroll: true });
+  }
+
+  /** 劇本列：沒在走就選一個開始；在走就顯示第幾步、由誰做，以及下一步的按鈕。 */
+  function drawScenario(): void {
     const status = scenarioStatus(store.state);
     const picked = $maybe<HTMLSelectElement>('#scenario-select', story)?.value;
     if (!status) {

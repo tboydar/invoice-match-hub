@@ -4,6 +4,7 @@ import { acceptedQty, orderOf, settledQty, supplierById } from '../core/match';
 import { currentRoute, setQuery } from '../core/router';
 import { can, store } from '../core/store';
 import type { Invoice, PoLine, PurchaseOrder } from '../core/types';
+import { meter } from '../ui/chart';
 import { $$, $maybe, html, keepPlace, num, offAll, on, type Safe, scrollToTop, setHtml, toast } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { PageHandle } from '../ui/shell';
@@ -17,9 +18,10 @@ const total = (po: PurchaseOrder): number => po.lines.reduce((n, l) => n + l.qty
 
 /** 三個數字的進度：全部到齊、部分、還沒。 */
 function progress(done: number, all: number, full: string, none: string): Safe {
-  if (done >= all) return mark('ok', full);
-  return done ? mark('warn', `${num(done)} / ${num(all)}`) : mark('idle', none);
+  const said = done >= all ? mark('ok', full) : done ? mark('warn', `${num(done)} / ${num(all)}`) : mark('idle', none);
+  return html`<span class="cell-bar is-left">${said}${meter(done, all)}</span>`;
 }
+const withMeter = (done: number, all: number): Safe => html`<span class="cell-bar">${num(done)}${meter(done, all)}</span>`;
 const sum = (po: PurchaseOrder, fn: (l: PoLine) => number): number => po.lines.reduce((n, l) => n + fn(l), 0);
 const ordered = (po: PurchaseOrder) => sum(po, (l) => l.qty);
 const received = (po: PurchaseOrder) => sum(po, (l) => acceptedQty(store.state, po.id, l.no));
@@ -84,8 +86,8 @@ export function mount(root: HTMLElement): PageHandle {
     const lines: Column<PoLine>[] = [
       { head: '品項', cell: (l) => html`${l.name} <span class="muted num">${l.sku}</span>`, wide: true },
       { head: '訂', cell: (l) => `${num(l.qty)} ${l.unit}`, num: true },
-      { head: '收（合格）', cell: (l) => num(acceptedQty(state, po.id, l.no)), num: true },
-      { head: '已請款', cell: (l) => num(settledQty(state, po.id, l.no)), num: true },
+      { head: '收（合格）', cell: (l) => withMeter(acceptedQty(state, po.id, l.no), l.qty), num: true },
+      { head: '已請款', cell: (l) => withMeter(settledQty(state, po.id, l.no), l.qty), num: true },
     ];
     if (can('amount.view')) lines.splice(1, 0, { head: '單價', cell: (l) => price(l.price), num: true });
     const invoiceCols: Column<Invoice>[] = [

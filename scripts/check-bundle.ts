@@ -1,9 +1,10 @@
 // 建置後的大小檢查。執行：bun run build && bun run check:bundle
 //
-// 三件事：
+// 四件事：
 //   1. 首屏會下載的檔案（index.html 直接引用的 JS、CSS 與它們靜態 import 的 chunk）不能超過預算。
 //   2. 總覽以外的 6 頁各自是一個 chunk，而且不在首屏裡。
-//   3. 讀取服務（worker/）的程式不會被帶進網頁。
+//   3. three.js 只在 3D 圖自己的 chunk 裡：不在首屏，也沒有混進別的頁面。
+//   4. 讀取服務（worker/）的程式不會被帶進網頁。
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +13,9 @@ import { gzipSync } from 'node:zlib';
 const DIST = 'dist';
 /** gzip 之後的上限，單位是位元組。 */
 // 首屏的 JS 包含整份假資料：它是這個 Demo 的「資料庫」，所有頁面讀同一份。
-const BUDGET = { initialJs: 35_000, initialCss: 6_000, anyChunk: 15_000 };
+const BUDGET = { initialJs: 35_000, initialCss: 8_500, anyChunk: 15_000, scene: 150_000 };
+/** three.js 裡一定會有的字串。 */
+const THREE_ONLY = /WebGLRenderer/;
 /** 只會出現在 worker/src/ 裡的字串。 */
 const WORKER_ONLY = /max_completion_tokens|enable_thinking/;
 
@@ -60,11 +63,15 @@ for (const name of readdirSync(join(DIST, 'assets')).sort()) {
   if (initial.has(file) || !/\.(js|css)$/.test(name)) continue;
   const size = gz(file);
   console.log(`  ${kb(size).padStart(9)}  ${file}`);
-  if (size > BUDGET.anyChunk) problems.push(`${file} ${kb(size)} 超過單一 chunk 上限 ${kb(BUDGET.anyChunk)}`);
+  const limit = name.startsWith('scene-') ? BUDGET.scene : BUDGET.anyChunk;
+  if (size > limit) problems.push(`${file} ${kb(size)} 超過單一 chunk 上限 ${kb(limit)}`);
 }
 
 const assets = readdirSync(join(DIST, 'assets'));
 for (const name of assets) if (name.endsWith('.js') && WORKER_ONLY.test(read(`assets/${name}`).toString())) problems.push(`${name} 裡有讀取服務的程式`);
+for (const name of assets)
+  if (name.endsWith('.js') && THREE_ONLY.test(read(`assets/${name}`).toString()) !== name.startsWith('scene-'))
+    problems.push(`${name}：three.js 應該只在 scene 這個 chunk 裡`);
 for (const page of LAZY_PAGES) {
   const chunk = assets.find((name) => name.startsWith(`${page}-`) && name.endsWith('.js'));
   if (!chunk) problems.push(`找不到「${page}」頁的 chunk；它應該各自切開`);

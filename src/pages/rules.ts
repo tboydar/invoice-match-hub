@@ -1,10 +1,13 @@
 import { checkRules, previewRules, RULE_KEYS, RULE_NAME, saveRules } from '../core/flow';
 import { ISSUE_NAME, isBlocking } from '../core/match';
+import { href } from '../core/router';
+import { priceGaps } from '../core/stats';
 import { can, store } from '../core/store';
 import type { IssueCode, RuleKey } from '../core/types';
+import { key } from '../ui/chart';
 import { $, $maybe, html, num, offAll, on, type Safe, setHtml, toast } from '../ui/dom';
 import type { PageHandle } from '../ui/shell';
-import { attr, invoiceLink, kindTag, logItem, pageHead, panel } from '../ui/widgets';
+import { attr, invoiceLink, kindTag, logItem, money, pageHead, panel } from '../ui/widgets';
 
 // 比對規則：差多少可以由程式放行、差多少可以由應付會計決定。存檔前先試算會影響哪些發票。
 
@@ -25,6 +28,41 @@ const FIXED: Partial<Record<IssueCode, string>> = {
   UNMAPPED: '採購單裡沒有這個品項',
 };
 
+// 兩項限制都用對數刻度：從差 0.5% 到差 17%，在同一張圖上才都看得清楚
+const AXIS = {
+  pct: { from: 0.1, to: 30, ticks: [0.1, 1, 10] },
+  amount: { from: 10, to: 10_000, ticks: [10, 100, 1000, 10_000] },
+};
+const place = (n: number, { from, to }: { from: number; to: number }): number =>
+  Math.max(0, Math.min(100, (Math.log(Math.max(n, from) / from) / Math.log(to / from)) * 100));
+const GAP = {
+  in: { tone: 'auto', name: '在範圍內，單價這一項由程式放行' },
+  out: { tone: 'wait', name: '超出範圍，停下來等人' },
+  decided: { tone: 'human', name: '已經有人決定過，改規則不影響' },
+} as const;
+
+/** 每一點是發票上的一列。左下角的方框是容許範圍，兩項限制都沒超過才會在裡面。 */
+function gapPlot(rules: Record<'pricePct' | 'priceAmt', number>): Safe {
+  const gaps = priceGaps(store.state, rules);
+  const size = `width:${place(rules.pricePct, AXIS.pct)}%;height:${place(rules.priceAmt, AXIS.amount)}%`;
+  return html`<figure class="gaps"><figcaption><h3>單價比採購單高的發票，落在範圍內還是外</h3>
+      <ul class="legend">${(['in', 'out', 'decided'] as const).map((k) => html`<li>${key(GAP[k].tone)}${GAP[k].name} <b class="num" data-gap="${k}">${gaps.filter((g) => g.result === k).length}</b></li>`)}</ul></figcaption>
+    <div class="plot"><div class="plot-area">
+      ${AXIS.amount.ticks.map((n) => html`<span class="plot-y num" style="bottom:${place(n, AXIS.amount)}%">${num(n)}</span>`)}
+      ${AXIS.pct.ticks.map((n) => html`<span class="plot-x num" style="left:${place(n, AXIS.pct)}%">${n}%</span>`)}
+      <span class="plot-ok" style="${size}"><span>容許範圍</span></span>
+      ${gaps.map((g) => {
+        const at = `left:${place(g.pct, AXIS.pct)}%;bottom:${place(g.amount, AXIS.amount)}%`;
+        const tip = `${money(g.amount)}，高 ${g.pct.toFixed(1)}%\n${g.id}　${g.name}\n${GAP[g.result].name}`;
+        const face = html`<i class="tone-${GAP[g.result].tone}"></i><span class="num">${g.id.slice(-3)}</span>`;
+        // 管理員看得到規則，但沒有打開發票的權限
+        return can('page.invoices')
+          ? html`<a class="dot" href="${href('/invoices', { invoice: g.id })}" style="${at}" data-tip="${tip}">${face}</a>`
+          : html`<span class="dot" tabindex="0" role="img" aria-label="${tip}" style="${at}" data-tip="${tip}">${face}</span>`;
+      })}
+    </div><p class="plot-name-y">一列差多少元</p><p class="plot-name-x">單價高出多少</p></div></figure>`;
+}
+
 export function mount(root: HTMLElement): PageHandle {
   let draft = Object.fromEntries(RULE_KEYS.map((k) => [k, String(store.state.rules[k])])) as Record<RuleKey, string>;
   let note = '';
@@ -44,6 +82,8 @@ export function mount(root: HTMLElement): PageHandle {
       ${!freed.length && !caught.length ? html`<p class="muted">沒有發票會受影響。</p>` : ''}`;
   }
 
+  const gaps = (): Safe => (checkRules(values()) ? html`` : gapPlot(values()));
+
   function render(): void {
     const { state } = store;
     const editable = can('rules.edit');
@@ -59,6 +99,7 @@ export function mount(root: HTMLElement): PageHandle {
           (k) =>
             html`<div class="rule"><label for="r-${k}">${RULE_NAME[k].name}</label><span class="rule-in"><input id="r-${k}" data-rule="${k}" type="number" class="num" min="0" max="${RULE_NAME[k].max}" step="${RULE_NAME[k].step}" value="${draft[k]}" ${attr('disabled', !editable)}>${RULE_NAME[k].unit}</span><span class="hint">${HINT[k]}</span></div>`,
         )}</div>
+        ${can('amount.view') ? html`<div id="gaps">${gaps()}</div>` : ''}
         ${
           editable
             ? html`<div class="callout" id="impact" aria-live="polite">${impact()}</div>
@@ -83,6 +124,8 @@ export function mount(root: HTMLElement): PageHandle {
     on(root, 'input', '[data-rule]', (_e, el) => {
       draft[el.dataset.rule as RuleKey] = (el as HTMLInputElement).value;
       setHtml($('#impact', root), impact());
+      const box = $maybe('#gaps', root);
+      if (box && !checkRules(values())) setHtml(box, gaps());
     }),
     on(root, 'input', '#rule-note', (_e, el) => {
       note = (el as HTMLTextAreaElement).value;
