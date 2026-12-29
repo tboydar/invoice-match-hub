@@ -47,9 +47,10 @@ jobs:
       - name: Install the browser
         run: bunx playwright install --with-deps chromium
       - name: Screenshots
-        run: bun run test:e2e shots
+        run: bun run test:e2e shots charts
         env:
           SHOTS: "1"
+          E2E_BASE_URL: https://tboydar.github.io/invoice-match-hub/
       - name: Print screenshots
         if: always()
         run: |
