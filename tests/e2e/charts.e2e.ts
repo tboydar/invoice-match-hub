@@ -57,7 +57,7 @@ test('電腦上用 3D：名字和張數對得上，指到一張看得到說明�
   const id = (await page.locator('.tip').textContent())?.match(/IV-2612-\d{3}/)?.[0] ?? '沒有編號';
   await page.mouse.down();
   await page.mouse.up();
-  await expect(page.locator('#record h2')).toContainText(id);
+  await expect(page.locator('#record h2').first()).toContainText(id);
 });
 
 test('3D 和平面圖可以切換，換頁回來還記得', async ({ page }) => {

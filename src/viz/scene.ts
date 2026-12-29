@@ -33,7 +33,7 @@ import { hideTip, showTip } from '../ui/tip';
 // 畫布和 WebGL 連線只有一份，下次回來再用（反覆建立會超過瀏覽器的上限）。
 
 const BELT = 1.7;
-const BACK = -2.5;
+const BACK = -3.3;
 /** 每一格的位置：左右、前後。 */
 const AT: Record<Stop, [x: number, z: number]> = {
   new: [-10, BELT],
@@ -53,8 +53,8 @@ const SHEET = { w: 1.7, h: 0.2, d: 2.2 };
 const STEP = 0.24;
 /** 在主線上移動時離地面多高。 */
 const LOW = 0.36;
-const YAW = -0.2;
-const PITCH = 0.6;
+const YAW = -0.16;
+const PITCH = 0.64;
 
 const TONE_VAR: Record<Tone, string> = { auto: '--c-auto', human: '--c-human', wait: '--c-wait', idle: '--c-idle' };
 
@@ -145,7 +145,7 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
 
   // ── 場景：地面的影子、主線、側線、格子、兩道關卡
   const scene = new Scene();
-  const camera = new PerspectiveCamera(24, 3, 1, 200);
+  const camera = new PerspectiveCamera(13, 3, 1, 400);
   const sun = keep(new DirectionalLight(0xffffff, 2));
   sun.position.set(-7, 15, 9);
   sun.castShadow = true;
@@ -176,7 +176,7 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
   block(mainPaint, [23, 0.12, 3.2], [0, -0.06, BELT]);
   for (const { id } of STOPS) {
     const [x, z] = AT[id];
-    if (z === BACK) block(sidePaint, [1.5, 0.1, 1.2], [x, -0.07, -0.5]);
+    if (z === BACK) block(sidePaint, [1.5, 0.1, 2.1], [x, -0.07, -0.93]);
     const mesh = new Mesh(plate, padPaint);
     mesh.position.set(x, z === BACK ? -0.05 : 0, z);
     mesh.receiveShadow = true;
@@ -238,7 +238,8 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
   const tags = byStop((id, name) => {
     const count = document.createElement('b');
     count.className = 'num';
-    const point = new Vector3(AT[id][0], 0, AT[id][1]);
+    // 放在紙的後緣上方，不會蓋住最上面那張的編號
+    const point = new Vector3(AT[id][0], 0, AT[id][1] - SHEET.d / 2 - 0.1);
     const el = nameTag('pad-name', point, count, name);
     el.dataset.stop = id;
     return { count, el, point };
@@ -252,8 +253,8 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
   const look = new Vector3(0, 0.6, 0);
   const CORNERS = [
     ...[-11.6, 11.6].flatMap((x) => [new Vector3(x, 0, BELT + 1.7), new Vector3(x, 0, BACK - 1.5)]),
-    new Vector3(AT.new[0] - 0.8, heightOf(13), BELT),
-    ...[AT.fix[0], AT.lead[0]].map((x) => new Vector3(x, heightOf(8), BACK)),
+    new Vector3(AT.new[0] - 0.8, heightOf(13), BELT - 1.1),
+    ...[AT.fix[0], AT.lead[0]].map((x) => new Vector3(x, heightOf(8), BACK - 1.1)),
   ];
   const probe = new Vector3();
   const reach = () => {
@@ -272,8 +273,8 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
     camera.clearViewOffset();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    const [roomX, roomY] = [2 - 24 / width, 2 - 124 / height]; // 上方留給名字
-    let [near, far] = [12, 160];
+    const [roomX, roomY] = [2 - 40 / width, 2 - 84 / height]; // 上方留給名字
+    let [near, far] = [20, 320];
     for (let i = 0; i < 16; i++) {
       const away = (near + far) / 2;
       camera.position
@@ -287,7 +288,7 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
       else far = away;
     }
     const s = reach();
-    const [midX, lowY] = [(s.left + s.right) / 2, s.low + 1 - 28 / height];
+    const [midX, lowY] = [(s.left + s.right) / 2, s.low + 1 - 32 / height];
     camera.setViewOffset(width, height, (midX * width) / 2, (-lowY * height) / 2, width, height);
   }
 
@@ -379,7 +380,7 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
       piles[id].forEach(settle);
       setTag(id);
     }
-    const lift = (stop: Stop) => heightOf(piles[stop].length) + 0.34;
+    const lift = (stop: Stop) => heightOf(piles[stop].length) + 0.2;
 
     if (!animate) {
       for (const sheet of sheets.values()) {
