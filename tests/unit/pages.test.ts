@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { runBatch } from '../../src/core/batch';
 import { statusOf } from '../../src/core/match';
 import { type Perm, ROLES } from '../../src/core/rbac';
 import { SCENARIOS } from '../../src/core/scenario';
-import { countStations, isToday, queueFor, STATIONS } from '../../src/core/stats';
+import { byDay, countStations, flowItems, isToday, monthSum, queueFor, STATIONS, STOPS } from '../../src/core/stats';
 import { DEFAULT_ROLE, store } from '../../src/core/store';
 import type { RoleId, ScenarioId } from '../../src/core/types';
 import { mountShell, PAGES } from '../../src/ui/shell';
@@ -343,4 +344,95 @@ describe('規則、權限與紀錄頁', () => {
     expect(expected).toBeGreaterThan(0);
     expect(need('#log-q')).toBe(box);
   });
+});
+
+describe('總覽的圖', () => {
+  test('平面圖畫出今天每一張，跑完批次後移到新的位置', async () => {
+    expect($$('#map .slip')).toHaveLength(13);
+    expect($$('#map [data-stop="new"] .slip')).toHaveLength(13);
+    $('#run-batch')?.click();
+    await wait(10);
+    const items = flowItems(store.state);
+    for (const { id } of STOPS) {
+      const here = items.filter((i) => i.stop === id);
+      expect($$(`#map [data-stop="${id}"] .slip`).map((el) => el.textContent)).toEqual(here.map((i) => i.id.slice(-3)));
+      expect(text(`#map [data-stop="${id}"] b`)).toBe(String(here.length));
+    }
+    expect($('#scene')?.getAttribute('aria-label')).toContain('今天 13 張發票');
+  });
+
+  test('沒有 WebGL 時不顯示切換的按鈕，也不留一塊空白', () => {
+    expect($('#stage-switch')?.hidden).toBe(true);
+    expect($('#scene')?.hidden).toBe(true);
+    expect($('#map')?.hidden).toBe(false);
+  });
+
+  test('大數字、說明和表格是同一個數字', async () => {
+    store.run((d) => runBatch(d, 'ap'));
+    await wait(10);
+    const { count, free } = monthSum(store.state);
+    expect(text('#month .big')).toBe(`${Math.round((free / count) * 100)}%`);
+    expect(text('#month .panel-note')).toBe(`${count} 張，其中 ${free} 張從讀取到放行都沒有人動手`);
+    const cells = $$('#suppliers tbody tr').map((tr) => Number.parseInt(tr.querySelectorAll('td, th')[1].textContent ?? '', 10));
+    expect(cells.reduce((a, b) => a + b, 0)).toBe(count);
+    const days = $$('#month tbody tr').map((tr) => Number.parseInt(tr.querySelectorAll('td, th')[1].textContent ?? '', 10));
+    expect(days).toEqual(byDay(store.state).map((r) => r.total));
+  });
+
+  test('沒有金額權限的角色，說明框裡也沒有金額；沒有發票頁權限的，圖上不能點', async () => {
+    store.run((d) => runBatch(d, 'ap'));
+    for (const role of ROLES) {
+      store.setPrefs({ role });
+      await wait(20);
+      const tips = $$('#view [data-tip]').map((el) => el.dataset.tip ?? '');
+      expect(tips.length).toBeGreaterThan(13);
+      const { rbac } = store.state;
+      expect(tips.some((t) => t.includes('NT$'))).toBe(rbac[role].includes('amount.view'));
+      expect($$('#map a.slip').length).toBe(rbac[role].includes('page.invoices') ? 13 : 0);
+    }
+  });
+});
+
+test('改規則時，圖跟著試算的數字動；不合理的數字不會把圖弄壞', async () => {
+  store.run((d) => runBatch(d, 'ap'));
+  store.setPrefs({ role: 'admin' });
+  await go('/rules');
+  const type = (id: string, value: string) => {
+    const input = $<HTMLInputElement>(id);
+    if (!input) throw new Error(id);
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const count = (result: string) => Number(text(`[data-gap="${result}"]`));
+  const total = count('in') + count('out') + count('decided');
+  expect($$('#gaps .dot')).toHaveLength(total);
+  const outside = count('out');
+  type('#r-pricePct', '20');
+  type('#r-priceAmt', '9000');
+  expect(count('out')).toBe(0);
+  expect(count('in')).toBe(total - count('decided'));
+  expect(outside).toBeGreaterThan(0);
+  type('#r-pricePct', '-3');
+  expect(count('out')).toBe(0);
+  expect(text('#gaps')).not.toMatch(/NaN|undefined/);
+});
+
+test('只用鍵盤走完劇本：每按一步，焦點都接到下一個按鈕', async () => {
+  const press = async (sel: string) => {
+    const el = $(sel);
+    el?.focus();
+    el?.click();
+    await wait(40);
+  };
+  await press('#scenario-start');
+  let steps = 0;
+  for (; $('#scenario .btn-primary') && steps < 12; steps++) {
+    expect(document.activeElement?.closest('#scenario')).not.toBeNull();
+    expect(document.activeElement?.classList.contains('btn-primary')).toBe(true);
+    await press('#scenario .btn-primary');
+  }
+  expect(steps).toBeGreaterThan(3);
+  expect(document.activeElement?.id).toBe('scenario-end');
+  await press('#scenario-end');
+  expect(document.activeElement?.id).toBe('scenario-select');
 });

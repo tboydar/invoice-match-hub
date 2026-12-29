@@ -27,6 +27,7 @@ import { currentRoute, href, type Route, setQuery } from '../core/router';
 import { countStations, isToday, queueFor, STATIONS, type Station, sellerName, stationOf, todoText } from '../core/stats';
 import { can, store } from '../core/store';
 import type { DecisionKind, Flag, Invoice, MatchLine, MatchResult, RoleId } from '../core/types';
+import { key, type Part, segbar } from '../ui/chart';
 import { $, $maybe, html, keepPlace, num, on, type Safe, scrollToTop, setHtml, toast } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { PageHandle } from '../ui/shell';
@@ -175,12 +176,28 @@ function matchSection(inv: Invoice): Safe {
   const m = inv.match;
   if (!m) return panel('match', '3 三方比對', '訂了多少、收了多少、開了多少', html`<p class="panel-body muted">登打之後才會比對。</p>`);
   const has = (l: MatchLine, code: string) => m.issues.some((i) => i.code === code && i.line === m.lines.indexOf(l));
+  // 訂、收、開三條用同一個比例尺，一眼看出哪一個數量對不上；開的那條再分成可以付和付不了
+  const bar = (l: MatchLine, parts: Part[]) => {
+    const most = Math.max(l.poQty, l.accepted, l.qty, 1);
+    const sum = parts.reduce((n, p) => n + p.value, 0);
+    return html`<span class="qty-bar"><span style="width:${(sum / most) * 100}%">${segbar(parts)}</span></span>`;
+  };
+  const split: Part[] = [
+    { tone: 'auto', value: m.payable },
+    { tone: 'wait', value: m.diff },
+  ];
   const flag = (bad: boolean, content: Safe | string) => (bad ? html`<span class="is-bad">${mark('warn', '')}${content}</span>` : content);
   const row = (l: MatchLine) => html`<tr>
       <th scope="row">${l.name}${l.sku && !l.name.includes(l.sku) ? html`<span class="muted num"> ${l.sku}</span>` : ''}</th>
-      <td data-h="訂">${l.poLine === null ? flag(true, '採購單沒有這一項') : html`<b class="num">${num(l.poQty)}</b> ${l.unit}<span class="sub num">單價 ${price(l.poPrice)}</span>`}</td>
-      <td data-h="收">${l.poLine === null ? '—' : html`${flag(has(l, 'QTY') || has(l, 'NO_GR'), html`<b class="num">${num(l.accepted)}</b> ${l.unit}`)}<span class="sub num">${l.settled ? `之前已請 ${num(l.settled)}` : '驗收合格'}</span>`}</td>
-      <td data-h="開"><b class="num">${num(l.qty)}</b> ${l.unit}<span class="sub num">${flag(has(l, 'PRICE'), `單價 ${price(l.price)}`)}${l.tolerated ? '（在容許範圍內）' : ''}</span></td>
+      <td data-h="訂">${l.poLine === null ? flag(true, '採購單沒有這一項') : html`<b class="num">${num(l.poQty)}</b> ${l.unit}<span class="sub num">單價 ${price(l.poPrice)}</span>${bar(l, [{ tone: 'plain', value: l.poQty }])}`}</td>
+      <td data-h="收">${l.poLine === null ? '—' : html`${flag(has(l, 'QTY') || has(l, 'NO_GR'), html`<b class="num">${num(l.accepted)}</b> ${l.unit}`)}<span class="sub num">${l.settled ? `之前已請 ${num(l.settled)}` : '驗收合格'}</span>${bar(l, [{ tone: 'plain', value: l.accepted }])}`}</td>
+      <td data-h="開"><b class="num">${num(l.qty)}</b> ${l.unit}<span class="sub num">${flag(has(l, 'PRICE'), `單價 ${price(l.price)}`)}${l.tolerated ? '（在容許範圍內）' : ''}</span>${bar(
+        l,
+        [
+          { tone: 'auto', value: l.payQty },
+          { tone: 'wait', value: l.qty - l.payQty },
+        ],
+      )}</td>
       <td data-h="發票金額" class="num">${num(l.amount)}</td><td data-h="可以付" class="num">${num(l.payAmount)}</td></tr>`;
   return panel(
     'match',
@@ -188,13 +205,13 @@ function matchSection(inv: Invoice): Safe {
     html`${kindTag('code')} 用規則 v${m.rulesVersion}，沒有經過模型`,
     html`<div class="table-wrap" tabindex="0" role="region" aria-label="三方比對"><table class="table match"><thead><tr><th scope="col">品項</th><th scope="col"><i class="slip">訂</i>採購單</th><th scope="col"><i class="slip">收</i>驗收單</th><th scope="col"><i class="slip">開</i>發票</th><th scope="col" class="num">發票金額</th><th scope="col" class="num">可以付</th></tr></thead>
       <tbody>${m.lines.map(row)}</tbody></table></div>
-      <div class="match-foot">${facts([
-        ['採購單', m.poId && orderOf(store.state, m.poId) ? orderLink(m.poId) : '沒有對到'],
-        ['驗收單', m.receiptIds.length ? m.receiptIds.join('、') : '沒有'],
-        ['發票含稅', money(m.invoiced)],
-        ['可以付（含稅）', money(m.payable)],
-        ['差額', money(m.diff)],
-      ])}</div>`,
+      <div class="match-foot"><div class="pay-split">${segbar(split)}<ul class="legend"><li>${key('auto')}可以付 <b class="num">${money(m.payable)}</b></li>${m.diff ? html`<li>${key('wait')}差額 <b class="num">${money(m.diff)}</b></li>` : ''}</ul></div>${facts(
+        [
+          ['採購單', m.poId && orderOf(store.state, m.poId) ? orderLink(m.poId) : '沒有對到'],
+          ['驗收單', m.receiptIds.length ? m.receiptIds.join('、') : '沒有'],
+          ['發票含稅', money(m.invoiced)],
+        ],
+      )}</div>`,
   );
 }
 
