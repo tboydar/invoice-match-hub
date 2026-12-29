@@ -1,0 +1,96 @@
+name: Test and deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 預設只給讀取；部署要用的權限只開在 deploy 那個 job
+permissions:
+  contents: read
+  actions: read # 版號要查這個流程今天跑了幾次
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Type-check
+        run: bun run typecheck
+      - name: Lint
+        run: bun run lint
+      - name: Unit tests
+        run: bun run test
+      # 只打包，不部署，也不需要登入 Cloudflare
+      - name: Worker bundle check
+        run: bun run worker:dry-run
+      # 測試用的版本不接讀取服務，瀏覽器測試才能要求「沒有任何對外的連線」
+      - name: Build for tests
+        run: bun run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Bundle size check
+        run: bun run check:bundle
+      - name: Install the browser
+        run: bunx playwright install --with-deps chromium
+      - name: Browser tests
+        run: bun run test:e2e
+      - name: Screenshots
+        run: bun run test:e2e shots
+        env:
+          SHOTS: "1"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 14
+      - name: Upload traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7
+      # 版號 v<台灣日期>.<當天第幾次 CI> 在建置時算出來（scripts/app-version.ts）
+      # READER_URL 是公開的網址，放在 repo 的 Variables；沒有設定就是模擬讀取
+      - name: Build for the site
+        run: bun run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VITE_READER_URL: ${{ vars.READER_URL }}
+      - name: Show version
+        run: |
+          VERSION=$(grep -o 'name="app-version" content="[^"]*"' dist/index.html | sed -E 's/.*content="([^"]*)"/\1/')
+          echo "### $VERSION" >> "$GITHUB_STEP_SUMMARY"
+      # 程式庫還是私人的時候只跑測試，不部署
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
