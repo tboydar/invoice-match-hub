@@ -1135,22 +1135,30 @@ td.num .meter {
   white-space: nowrap;
 }
 .pad-name {
-  display: grid;
-  justify-items: center;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 9px 3px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--panel);
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 .pad-name b {
-  font-size: 24px;
-  line-height: 1;
+  font-size: 19px;
+  line-height: 1.15;
 }
 .pad-name.is-empty {
+  padding: 0;
+  border-color: transparent;
+  background: none;
   color: var(--ink-3);
   font-weight: 400;
 }
 .pad-name.is-empty b {
-  font-size: 18px;
+  font-size: 14px;
   font-weight: 400;
 }
 .gate-name {

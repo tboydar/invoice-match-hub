@@ -40,10 +40,13 @@ function showFor(el: Element): void {
 
 /** 外框裝一次就好，之後重畫出來的圖也會有。 */
 export function installTips(root: HTMLElement): void {
+  /** 鍵盤正停在哪一個。停在那裡時捲動頁面，說明框要跟著走，不能不見（瀏覽器會自己捲到停下來的地方）。 */
+  let held: Element | null = null;
   const unmark = () => {
     for (const el of $$('[data-tip].is-at', root)) el.classList.remove('is-at');
   };
   const clear = () => {
+    held = null;
     unmark();
     hideTip();
   };
@@ -66,6 +69,7 @@ export function installTips(root: HTMLElement): void {
       ];
     unmark();
     next.classList.add('is-at');
+    held = next;
     showFor(next);
   };
   const KEYS: Record<string, (now: number, last: number) => number> = {
@@ -80,6 +84,7 @@ export function installTips(root: HTMLElement): void {
   root.addEventListener('pointerover', (e) => {
     const el = (e.target as Element).closest('[data-tip]');
     if (!el || e.pointerType === 'touch') return;
+    held = null;
     unmark();
     showFor(el);
   });
@@ -97,7 +102,10 @@ export function installTips(root: HTMLElement): void {
     const el = e.target as Element;
     if (!el.matches(':focus-visible')) return;
     if (el.matches('[data-tips]')) step(el, (_now, last) => last);
-    else if (el.matches('[data-tip]')) showFor(el);
+    else if (el.matches('[data-tip]')) {
+      held = el;
+      showFor(el);
+    }
   });
   root.addEventListener('focusout', clear);
   root.addEventListener('keydown', (e) => {
@@ -108,5 +116,13 @@ export function installTips(root: HTMLElement): void {
     e.preventDefault();
     step(el, to);
   });
-  window.addEventListener('scroll', hideTip, { passive: true });
+  window.addEventListener(
+    'scroll',
+    () => {
+      const at = held?.isConnected ? held.getBoundingClientRect() : null;
+      if (held && at && at.bottom > 0 && at.top < window.innerHeight) showFor(held);
+      else hideTip();
+    },
+    { passive: true },
+  );
 }
