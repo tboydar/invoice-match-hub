@@ -177,7 +177,7 @@ function matchSection(inv: Invoice): Safe {
   const has = (l: MatchLine, code: string) => m.issues.some((i) => i.code === code && i.line === m.lines.indexOf(l));
   const flag = (bad: boolean, content: Safe | string) => (bad ? html`<span class="is-bad">${mark('warn', '')}${content}</span>` : content);
   const row = (l: MatchLine) => html`<tr>
-      <th scope="row">${l.name}${l.sku ? html`<span class="muted num"> ${l.sku}</span>` : ''}</th>
+      <th scope="row">${l.name}${l.sku && !l.name.includes(l.sku) ? html`<span class="muted num"> ${l.sku}</span>` : ''}</th>
       <td data-h="訂">${l.poLine === null ? flag(true, '採購單沒有這一項') : html`<b class="num">${num(l.poQty)}</b> ${l.unit}<span class="sub num">單價 ${price(l.poPrice)}</span>`}</td>
       <td data-h="收">${l.poLine === null ? '—' : html`${flag(has(l, 'QTY') || has(l, 'NO_GR'), html`<b class="num">${num(l.accepted)}</b> ${l.unit}`)}<span class="sub num">${l.settled ? `之前已請 ${num(l.settled)}` : '驗收合格'}</span>`}</td>
       <td data-h="開"><b class="num">${num(l.qty)}</b> ${l.unit}<span class="sub num">${flag(has(l, 'PRICE'), `單價 ${price(l.price)}`)}${l.tolerated ? '（在容許範圍內）' : ''}</span></td>
