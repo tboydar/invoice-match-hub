@@ -45,7 +45,7 @@ export function mount(root: HTMLElement): PageHandle {
         `${num(log.length)} 筆，其中 ${num(people)} 筆是人做的。這裡只能查，不能改也不能刪。`,
         can('log.export') ? html`<button type="button" class="btn" id="log-export">匯出 CSV</button>` : '',
       )}
-        <section class="panel panel-body who" aria-label="每一種步驟有幾筆">${rankBars(
+        <section class="panel panel-body doers" aria-label="每一種步驟有幾筆">${rankBars(
           KINDS.map((k) => {
             const count = log.filter((e) => e.kind === k).length;
             return { name: KIND_NAME[k], parts: [{ tone: 'plain', value: count }], text: html`<b class="num">${num(count)}</b> 筆` };

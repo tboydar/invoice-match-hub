@@ -107,7 +107,7 @@ test('手機、減少動態效果、不支援 WebGL：看到平面圖，也不�
     const asked = sceneRequests(page);
     await open(page, '/overview');
     await expect(view(page), name).toHaveAttribute('data-view', 'flat');
-    await expect(page.locator('#map .slip'), name).toHaveCount(13);
+    await expect(page.locator('#map .leaf'), name).toHaveCount(13);
     await page.waitForLoadState('networkidle');
     expect(asked, name).toEqual([]);
     // 設定減少動態的人還是可以自己選 3D，只是不會動
@@ -140,5 +140,5 @@ test('換角色之後 3D 圖還在，沒有發票頁權限的角色按了不會�
   await open(page, '/overview');
   await signInAs(page, 'wh');
   await expect(page.locator('#scene canvas')).toBeVisible();
-  await expect(page.locator('#map a.slip')).toHaveCount(0);
+  await expect(page.locator('#map a.leaf')).toHaveCount(0);
 });

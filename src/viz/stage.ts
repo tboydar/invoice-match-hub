@@ -62,11 +62,11 @@ function flatMap(items: FlowItem[]): Safe {
       html`<div class="lane ${row ? 'is-main' : 'is-side'}"><h3>${name}</h3><ol>${stops.map((stop) => {
         const here = items.filter((i) => i.stop === stop);
         return html`<li class="pad ${here.length ? '' : 'is-empty'}" data-stop="${stop}"><p><b class="num">${here.length}</b> ${nameOf[stop]}</p>
-        <div class="slips">${here.map((i) => {
+        <div class="leaves">${here.map((i) => {
           const face = html`${i.id.slice(-3)}`;
           return open
-            ? html`<a class="slip num tone-${i.tone}" href="${href('/invoices', { invoice: i.id })}" data-tip="${describe(i.id)}" aria-label="${i.id}，${toneName[i.tone]}">${face}</a>`
-            : html`<span class="slip num tone-${i.tone}" data-tip="${describe(i.id)}">${face}</span>`;
+            ? html`<a class="leaf num tone-${i.tone}" href="${href('/invoices', { invoice: i.id })}" data-tip="${describe(i.id)}" aria-label="${i.id}，${toneName[i.tone]}">${face}</a>`
+            : html`<span class="leaf num tone-${i.tone}" data-tip="${describe(i.id)}">${face}</span>`;
         })}</div></li>`;
       })}</ol></div>`,
   )}`;

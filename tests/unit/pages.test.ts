@@ -348,14 +348,14 @@ describe('規則、權限與紀錄頁', () => {
 
 describe('總覽的圖', () => {
   test('平面圖畫出今天每一張，跑完批次後移到新的位置', async () => {
-    expect($$('#map .slip')).toHaveLength(13);
-    expect($$('#map [data-stop="new"] .slip')).toHaveLength(13);
+    expect($$('#map .leaf')).toHaveLength(13);
+    expect($$('#map [data-stop="new"] .leaf')).toHaveLength(13);
     $('#run-batch')?.click();
     await wait(10);
     const items = flowItems(store.state);
     for (const { id } of STOPS) {
       const here = items.filter((i) => i.stop === id);
-      expect($$(`#map [data-stop="${id}"] .slip`).map((el) => el.textContent)).toEqual(here.map((i) => i.id.slice(-3)));
+      expect($$(`#map [data-stop="${id}"] .leaf`).map((el) => el.textContent)).toEqual(here.map((i) => i.id.slice(-3)));
       expect(text(`#map [data-stop="${id}"] b`)).toBe(String(here.length));
     }
     expect($('#scene')?.getAttribute('aria-label')).toContain('今天 13 張發票');
@@ -388,7 +388,7 @@ describe('總覽的圖', () => {
       expect(tips.length).toBeGreaterThan(13);
       const { rbac } = store.state;
       expect(tips.some((t) => t.includes('NT$'))).toBe(rbac[role].includes('amount.view'));
-      expect($$('#map a.slip').length).toBe(rbac[role].includes('page.invoices') ? 13 : 0);
+      expect($$('#map a.leaf').length).toBe(rbac[role].includes('page.invoices') ? 13 : 0);
     }
   });
 });

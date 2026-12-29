@@ -43,6 +43,9 @@
 *::after {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 html {
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
@@ -749,7 +752,7 @@ h3 {
 .cols {
   position: relative;
   height: 190px;
-  margin: 10px 0 26px;
+  margin: 22px 0 26px;
   padding-left: 26px;
 }
 .cols-axis {
@@ -846,15 +849,27 @@ td.num .meter {
 .tone-plain {
   background: var(--edge);
 }
-.who .bars {
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 6px 32px;
+.doers .bars {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px 24px;
 }
-.who .bars dd {
-  grid-template-columns: minmax(0, 1fr) 64px;
+.doers .bars > div,
+.doers .bars dd {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
 }
-.who .bar .segbar {
-  height: 10px;
+.doers .bars dt {
+  color: var(--ink-2);
+}
+.doers .bar {
+  order: 1;
+}
+.doers .bar-text b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.doers .bar .segbar {
+  height: 6px;
 }
 /* 容許範圍的圖 */
 .gaps {
@@ -955,7 +970,8 @@ td.num .meter {
 /* 三方比對裡的長條 */
 .qty-bar {
   display: block;
-  max-width: 180px;
+  width: 100%;
+  max-width: 104px;
   margin-top: 5px;
 }
 .qty-bar > span {
@@ -1008,12 +1024,9 @@ td.num .meter {
 .stage-bar .seg {
   margin-right: 0;
 }
-[hidden] {
-  display: none;
-}
 .stage-view {
   display: grid;
-  min-height: 372px;
+  min-height: 400px;
   border-bottom: 1px solid var(--line);
 }
 .map {
@@ -1064,15 +1077,16 @@ td.num .meter {
   color: var(--ink-3);
   font-weight: 400;
 }
-.slips {
+.leaves {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 5px;
 }
 /* 一張發票：白紙，下緣的顏色是現在的狀態 */
-.slip {
+.leaf {
   position: relative;
+  isolation: isolate;
   display: grid;
   place-content: center;
   width: 38px;
@@ -1084,23 +1098,18 @@ td.num .meter {
   font-weight: 600;
   text-decoration: none;
 }
-.slip::before {
+.leaf::before {
   content: "";
   position: absolute;
   inset: 0 0 5px;
+  z-index: -1;
   border: 1px solid var(--line);
   border-bottom: 0;
   border-radius: 2px 2px 0 0;
   background: var(--panel);
 }
-.slip:hover::before {
+.leaf:hover::before {
   border-color: var(--edge);
-}
-.slip {
-  isolation: isolate;
-}
-.slip::before {
-  z-index: -1;
 }
 .scene {
   position: relative;
@@ -1155,8 +1164,11 @@ td.num .meter {
 /* ───────── 總覽：本月 */
 .ov-rest {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
   gap: 16px;
+}
+.ov-rest td:first-child {
+  white-space: nowrap;
 }
 .ov-rest > #month,
 .ov-rest > #recent,
@@ -1601,6 +1613,34 @@ summary {
 }
 
 /* ───────── 規則、驗收、權限 */
+/* 寬的畫面左邊改數字、右邊的圖跟著動 */
+@media (min-width: 1040px) {
+  #rules-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+    align-items: start;
+  }
+  #rules-form > * {
+    grid-column: 1;
+  }
+  #rules-form > #gaps {
+    grid-row: 1 / span 5;
+    grid-column: 2;
+    justify-self: stretch;
+  }
+  #rules-form .gaps {
+    margin: 0;
+  }
+  #rules-form .plot-area {
+    height: 330px;
+  }
+  #rules-form .rule {
+    grid-template-columns: 15em minmax(0, 1fr);
+  }
+  #rules-form .rule .hint {
+    grid-column: 2;
+  }
+}
 .rules {
   display: grid;
   gap: 10px;
@@ -1715,8 +1755,13 @@ summary {
   }
 }
 @media (max-width: 1080px) {
-  .ov-rest {
+  .ov-rest,
+  .month {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .month-sum {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
   .menu-btn {
     display: inline-flex;
@@ -1804,13 +1849,6 @@ summary {
     grid-template-columns: 124px minmax(0, 1fr);
     min-height: 0;
     padding: 6px 10px;
-  }
-  .month {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .month-sum {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
   }
   .bars > div {
     grid-template-columns: minmax(0, 1fr);
