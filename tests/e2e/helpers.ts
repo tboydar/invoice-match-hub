@@ -46,6 +46,8 @@ export function guard(): void {
     problems = [];
     const origin = new URL(baseURL ?? '').origin;
     page.on('console', (m) => {
+      // 測試機沒有顯示卡，瀏覽器每次把 3D 畫面讀回來合成都會提醒一次，和網站的程式無關
+      if (m.text().includes('GPU stall due to ReadPixels')) return;
       if (m.type() === 'error' || m.type() === 'warning') problems.push(`console ${m.type()}: ${m.text()}`);
     });
     page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));

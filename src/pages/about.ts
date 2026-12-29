@@ -59,6 +59,13 @@ const SKILLS: Skill[] = [
     label: '發票 IV-2612-046',
   },
   {
+    name: '一眼看出卡在哪裡',
+    what: '3D 流動圖上每張紙是一張發票，點下去就打開那一張；圖和表格用同一份統計',
+    perm: 'page.overview',
+    path: '/overview',
+    label: '總覽：今天的發票',
+  },
+  {
     name: '三方比對與容許範圍',
     what: '逐列比較訂、收、開，扣掉之前請過的數量，算出可以付多少',
     perm: 'page.invoices',
