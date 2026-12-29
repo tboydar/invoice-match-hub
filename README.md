@@ -119,7 +119,11 @@ git commit -am "還原成沒有圖表的版本" && git push
 
 ## 接上模型（可以不做）
 
-讀取服務是 `worker/` 裡的 Cloudflare Worker，用 Workers AI 的 binding 呼叫模型，不需要 API 金鑰。
+讀取服務是 `worker/` 裡的 Cloudflare Worker，用 Workers AI 的 binding 呼叫模型，不需要 API 金鑰。線上的網站已經接上，用的是 Workers Free 方案。自己要接的話，有兩種做法。
+
+**從 Cloudflare 後台接 GitHub（線上網站用這種）**：Workers & Pages → Create → 匯入這個程式庫，名稱填 `invoice-match-reader`，部署指令填 `npx wrangler deploy --config worker/wrangler.jsonc`。之後每次推到 `main`，Cloudflare 都會自己重新部署 Worker，不等 GitHub Actions 的檢查結果。
+
+**從自己的電腦部署**：
 
 ```bash
 bunx wrangler login
@@ -142,7 +146,8 @@ gh workflow run deploy.yml
 - 每個 IP 每分鐘 10 次，全站每天 120 次（`worker/wrangler.jsonc` 的 `DAILY_READS`）。照公布的單價估算，讀滿 120 次大約用 5,900 Neurons，在每天免費的 10,000 以內（[算法](docs/adr/0003-worker-limits.md)）。
 - 來源名單（CORS）只擋得住別的網頁，擋不住直接用程式送請求的人。真正擋用量的是每日上限。
 - 來源名單只有網站自己。要在自己的電腦接 Worker 測試，先暫時加上 `http://localhost:5173`，測完拿掉。
-- 要馬上停掉模型，在 Cloudflare 後台把 `DAILY_READS` 改成 0，網站就改用模擬讀取。下次部署會還原成設定檔的數字，要長期停用請改設定檔。
+- 要馬上停掉模型，在 Cloudflare 後台把 `DAILY_READS` 改成 0，網站就改用模擬讀取。下次部署（包括推到 `main`）會還原成設定檔的數字，要長期停用請改設定檔。
+- 一陣子沒人用的話，模型要先啟動，第一張可能要等半分鐘；頁面最多等 45 秒，超過就改用模擬讀取。
 
 ## 已知的限制
 
