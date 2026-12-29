@@ -3,6 +3,7 @@ import { personOf } from '../core/flow';
 import { type Perm, ROLE_NAME, ROLES } from '../core/rbac';
 import { currentRoute, HOME, href, navigate, onRouteChange, type Route } from '../core/router';
 import { endScenario, runStep, SCENARIOS, scenarioStatus, startScenario, visitStep } from '../core/scenario';
+import { reloadIfStale } from '../core/stale';
 import { queueFor } from '../core/stats';
 import { can, store } from '../core/store';
 import type { RoleId, ScenarioId } from '../core/types';
@@ -171,6 +172,7 @@ export function mountShell(app: HTMLElement): void {
       mod = await def.load();
     } catch (error) {
       console.error(error);
+      if (mine !== token || (await reloadIfStale())) return;
       if (mine === token) notice('這一頁載入失敗', '請檢查網路，再重新整理。', route.path);
       return;
     }
