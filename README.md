@@ -108,8 +108,10 @@ gh workflow run deploy.yml
 ### 用量與限制
 
 - 請求只能帶發票編號，原文由 Worker 自己查，不能拿來問別的問題。
-- 每個 IP 每分鐘 10 次，全站每天 120 次。照公布的單價估算，讀滿 120 次大約用 5,900 Neurons，在每天免費的 10,000 以內（[算法](docs/adr/0003-worker-limits.md)）。
+- 每個 IP 每分鐘 10 次，全站每天 120 次（`worker/wrangler.jsonc` 的 `DAILY_READS`）。照公布的單價估算，讀滿 120 次大約用 5,900 Neurons，在每天免費的 10,000 以內（[算法](docs/adr/0003-worker-limits.md)）。
 - 來源名單（CORS）只擋得住別的網頁，擋不住直接用程式送請求的人。真正擋用量的是每日上限。
+- 來源名單只有網站自己。要在自己的電腦接 Worker 測試，先暫時加上 `http://localhost:5173`，測完拿掉。
+- 要馬上停掉模型，在 Cloudflare 後台把 `DAILY_READS` 改成 0，網站就改用模擬讀取。下次部署會還原成設定檔的數字，要長期停用請改設定檔。
 
 ## 已知的限制
 
