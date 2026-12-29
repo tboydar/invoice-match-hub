@@ -154,7 +154,7 @@ export function mount(root: HTMLElement): PageHandle {
         '技術與版本',
         '',
         html`<div class="panel-body">${facts([
-          ['網站', '純前端：TypeScript 與 Vite，沒有使用框架'],
+          ['網站', '純前端：TypeScript、Vite，3D 圖用 three.js，沒有使用框架'],
           ['模型', READER_URL ? 'Cloudflare Workers AI，經過同一個程式庫裡的 Worker' : '沒有接上；程式庫裡有 Worker 的程式和部署步驟'],
           ['資料', '固定種子產生，存在 localStorage'],
           ['版本', html`<span class="num">${APP_VERSION}${APP_COMMIT ? `（${APP_COMMIT.slice(0, 7)}）` : ''}</span>`],

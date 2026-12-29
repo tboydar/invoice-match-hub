@@ -184,13 +184,13 @@ export function createScene(host: HTMLElement, canvas: HTMLCanvasElement, contex
     scene.add(mesh);
   }
   for (const { x } of GATES) {
-    for (const side of [-1, 1]) block(gatePaint, [0.14, 1.5, 0.14], [x, 0.75, BELT + side * 1.42], true);
-    block(gatePaint, [0.14, 0.14, 2.98], [x, 1.5, BELT], true);
+    for (const side of [-1, 1]) block(gatePaint, [0.56, 1.5, 0.1], [x, 0.75, BELT + side * 1.44], true);
+    block(gatePaint, [0.56, 0.12, 2.98], [x, 1.5, BELT], true);
   }
   // 主線上的方向箭頭
   const marks: number[] = [];
   for (let x = -8.4; x < 8.6; x += 0.8) {
-    if (Math.abs(x - AT.ready[0]) < 1.4 || GATES.some((g) => Math.abs(x - g.x) < 0.3)) continue;
+    if (Math.abs(x - AT.ready[0]) < 1.4 || GATES.some((g) => Math.abs(x + 0.13 - g.x) < 0.45)) continue;
     marks.push(x, 0.008, BELT + 0.2, x + 0.26, 0.008, BELT, x, 0.008, BELT - 0.2);
   }
   const arrows = keep(new BufferGeometry());
