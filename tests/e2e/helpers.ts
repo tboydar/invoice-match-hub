@@ -31,6 +31,14 @@ export const overflowing = (page: Page): Promise<string[]> =>
     return [...new Set(out)].slice(0, 8);
   });
 
+/** 要左右捲才看得完的區塊。 */
+export const scrolling = (page: Page, selector: string): Promise<string[]> =>
+  page
+    .locator(selector)
+    .evaluateAll((els) =>
+      els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `${el.getAttribute('aria-label')} ${el.scrollWidth}/${el.clientWidth}`),
+    );
+
 /** 每個測試結束都檢查：沒有錯誤訊息、沒有外部網域的請求、沒有 404。每個測試檔開頭呼叫一次。 */
 export function guard(): void {
   let problems: string[];

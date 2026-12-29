@@ -774,7 +774,7 @@ h3 {
 /* ───────── 1 讀取：左邊原文，右邊欄位 */
 .read {
   display: grid;
-  grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+  grid-template-columns: minmax(0, 12fr) minmax(0, 9fr);
 }
 .read > div {
   display: grid;
@@ -822,7 +822,7 @@ mark.is-on {
 }
 .fields > div {
   display: grid;
-  grid-template-columns: 6.2em minmax(0, 1fr);
+  grid-template-columns: 4.8em minmax(0, 1fr);
   align-items: center;
   min-height: 34px;
   border-bottom: 1px solid var(--line-2);
@@ -949,6 +949,12 @@ button.cell:hover {
 }
 .match td .mark {
   margin-right: 5px;
+}
+.match .sub {
+  text-align: left;
+}
+.match-foot .facts {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
 .match-foot {
   padding: 10px 14px;
@@ -1103,6 +1109,12 @@ summary {
 .table .cell-perm {
   padding: 0;
 }
+.table.matrix th:last-child {
+  padding-right: 10px;
+}
+.table.matrix .cell-perm:last-child {
+  padding-right: 0;
+}
 .cell-perm label {
   display: grid;
   place-items: center;
@@ -1154,8 +1166,12 @@ summary {
   opacity: 1;
 }
 
+.phone-only {
+  display: none;
+}
+
 /* ───────── 平板以下 */
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
   .read {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1163,6 +1179,8 @@ summary {
     border-right: 0;
     border-bottom: 1px solid var(--line);
   }
+}
+@media (max-width: 1080px) {
   .menu-btn {
     display: inline-flex;
   }
@@ -1313,8 +1331,66 @@ summary {
   .filters input {
     width: 100%;
   }
-  .matrix th:not(:first-child),
+  .phone-only {
+    display: inline;
+  }
+  /* 清單在手機上一列變成一塊：第一欄當標題，其餘「欄名 值」兩兩並排，長文字自己一行 */
+  .is-cards,
+  .is-cards tbody {
+    display: block;
+  }
+  .is-cards thead {
+    display: none;
+  }
+  .is-cards tr {
+    display: grid;
+    grid-auto-flow: dense;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 12px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--line-2);
+  }
+  .is-cards tbody:last-child tr:last-child {
+    border-bottom: 0;
+  }
+  .table.is-cards tr > * {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .is-cards .is-wide {
+    grid-column: 1 / -1;
+  }
+  .is-cards td:not(:first-child, [data-h=""])::before {
+    content: attr(data-h);
+    margin-right: 8px;
+    font: 12.5px / 1.6 var(--font-ui);
+    color: var(--ink-3);
+  }
+  .is-cards td:first-child {
+    font-weight: 600;
+  }
+  .is-cards .qty {
+    width: calc(100% - 64px);
+    max-width: 100px;
+  }
+  .lines.is-cards tr,
+  #receive-form .is-cards tr {
+    padding: 8px 0;
+  }
+  /* 六個角色都放得進畫面，不用左右捲 */
+  .matrix {
+    table-layout: fixed;
+  }
+  .table.matrix th:not(:first-child),
   .cell-perm {
-    width: 64px;
+    width: 40px;
+    padding: 6px 2px;
+    white-space: normal;
+  }
+  .table.matrix tbody th {
+    padding: 8px 6px 8px 14px;
+    font-size: 13px;
   }
 }

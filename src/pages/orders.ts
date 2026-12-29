@@ -48,7 +48,7 @@ export function mount(root: HTMLElement): PageHandle {
           { head: '採購單', cell: (p) => html`<a href="#" class="num" data-open="${p.id}" data-fk="open:${p.id}">${p.id}</a>`, tight: true },
           { head: '日期', cell: (p) => p.date, tight: true },
           { head: '供應商', cell: name },
-          { head: '品項', cell: (p) => p.lines.map((l) => l.name).join('、') },
+          { head: '品項', cell: (p) => p.lines.map((l) => l.name).join('、'), wide: true },
           ...(can('amount.view') ? [{ head: '未稅金額', cell: (p: PurchaseOrder) => money(total(p)), num: true }] : []),
           { head: '驗收', cell: (p) => html`${progress(received(p), ordered(p), '收齊', '還沒收')} ${wait(p)}` },
           { head: '請款', cell: (p) => progress(billed(p), ordered(p), '請完', '還沒請') },
@@ -64,12 +64,12 @@ export function mount(root: HTMLElement): PageHandle {
       'receive',
       '登錄驗收',
       waiting.length ? html`${waiting.length} 張發票在等這張採購單的驗收：${waiting.map((i) => i.id).join('、')}` : '登錄後，等驗收的發票會自動重新比對',
-      html`<form id="receive-form" class="panel-body"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">品項</th><th scope="col" class="num">還沒收</th><th scope="col">這次合格</th><th scope="col">這次退貨</th></tr></thead>
+      html`<form id="receive-form" class="panel-body"><div class="table-wrap"><table class="table is-cards"><thead><tr><th scope="col">品項</th><th scope="col" class="num">還沒收</th><th scope="col">這次合格</th><th scope="col">這次退貨</th></tr></thead>
         <tbody>${open.map((l) => {
           const left = l.qty - acceptedQty(store.state, po.id, l.no);
-          return html`<tr><th scope="row">${l.name}</th><td class="num">${num(left)} ${l.unit}</td>
-            <td><input type="number" class="qty num" min="0" max="${left}" step="1" value="${left}" data-no="${l.no}" data-kind="accepted" aria-label="${l.name}合格數量"></td>
-            <td><input type="number" class="qty num" min="0" step="1" value="0" data-no="${l.no}" data-kind="rejected" aria-label="${l.name}退貨數量"></td></tr>`;
+          return html`<tr><th scope="row" class="is-wide">${l.name}</th><td class="num is-wide" data-h="還沒收">${num(left)} ${l.unit}</td>
+            <td data-h="這次合格"><input type="number" class="qty num" min="0" max="${left}" step="1" value="${left}" data-no="${l.no}" data-kind="accepted" aria-label="${l.name}合格數量"></td>
+            <td data-h="這次退貨"><input type="number" class="qty num" min="0" step="1" value="0" data-no="${l.no}" data-kind="rejected" aria-label="${l.name}退貨數量"></td></tr>`;
         })}</tbody></table></div>
         ${error ? html`<p class="error" role="alert">${error}</p>` : ''}<p><button class="btn btn-primary">登錄驗收</button></p></form>`,
     );
@@ -82,7 +82,7 @@ export function mount(root: HTMLElement): PageHandle {
     const bills = invoicesOf(po.id);
     const nameOf = (no: number) => po.lines.find((l) => l.no === no)?.name ?? '';
     const lines: Column<PoLine>[] = [
-      { head: '品項', cell: (l) => html`${l.name} <span class="muted num">${l.sku}</span>` },
+      { head: '品項', cell: (l) => html`${l.name} <span class="muted num">${l.sku}</span>`, wide: true },
       { head: '訂', cell: (l) => `${num(l.qty)} ${l.unit}`, num: true },
       { head: '收（合格）', cell: (l) => num(acceptedQty(state, po.id, l.no)), num: true },
       { head: '已請款', cell: (l) => num(settledQty(state, po.id, l.no)), num: true },
@@ -111,6 +111,7 @@ export function mount(root: HTMLElement): PageHandle {
             {
               head: '內容',
               cell: (r) => r.lines.map((l) => `${nameOf(l.no)} 合格 ${num(l.accepted)}${l.rejected ? `、退貨 ${num(l.rejected)}` : ''}`).join('；'),
+              wide: true,
             },
           ],
           receipts,

@@ -26,15 +26,15 @@ export type Printed = FieldSet & { invoiceNo: string; date: string; sellerTaxId:
 type Render = (doc: Printed, seller: Pick<Supplier, 'name' | 'nameEn'>) => string[];
 
 const table: Render = (d, seller) => {
-  const rule = '-'.repeat(70);
-  const row = (cells: string[]) => left(cells[0], 34) + right(cells[1], 8) + right(cells[2], 6) + right(cells[3], 10) + right(cells[4], 12);
-  const sum = (label: string, n: number) => right(label, 58) + right(int(n), 12);
+  const rule = '-'.repeat(58);
+  const row = (cells: string[]) => left(cells[0], 27) + right(cells[1], 7) + right(cells[2], 5) + right(cells[3], 9) + right(cells[4], 10);
+  const sum = (label: string, n: number) => right(label, 48) + right(int(n), 10);
   return [
-    `${left(seller.name, 46)}發票（虛構樣本）`,
+    `${left(seller.name, 38)}發票（虛構樣本）`,
     `統一編號 ${d.sellerTaxId}`,
     '',
-    `${left(`發票號碼 ${dashed(d.invoiceNo)}`, 46)}開立日期 ${d.date.replaceAll('-', '/')}`,
-    `${left(`買受人 ${ORG.full}`, 46)}統一編號 ${d.buyerTaxId}`,
+    `${left(`發票號碼 ${dashed(d.invoiceNo)}`, 38)}開立日期 ${d.date.replaceAll('-', '/')}`,
+    `${left(`買受人 ${ORG.full}`, 38)}統一編號 ${d.buyerTaxId}`,
     `採購單號 ${d.poNo ?? ''}`,
     rule,
     row(['品名', '數量', '單位', '單價', '金額']),
@@ -85,8 +85,8 @@ const list: Render = (d, seller) => {
 
 const english: Render = (d, seller) => {
   const [y, m, day] = d.date.split('-').map(Number);
-  const row = (cells: string[]) => left(cells[0], 34) + right(cells[1], 6) + right(cells[2], 7) + right(cells[3], 11) + right(cells[4], 12);
-  const sum = (label: string, n: number) => right(label, 58) + right(int(n), 12);
+  const row = (cells: string[]) => left(cells[0], 31) + right(cells[1], 6) + right(cells[2], 5) + right(cells[3], 11) + right(cells[4], 10);
+  const sum = (label: string, n: number) => right(label, 53) + right(int(n), 10);
   return [
     `${seller.nameEn ?? seller.name}`,
     `${seller.name}`,

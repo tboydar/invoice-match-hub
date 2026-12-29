@@ -27,7 +27,7 @@ import { currentRoute, href, type Route, setQuery } from '../core/router';
 import { countStations, isToday, queueFor, STATIONS, type Station, sellerName, stationOf, todoText } from '../core/stats';
 import { can, store } from '../core/store';
 import type { DecisionKind, Flag, Invoice, MatchLine, MatchResult, RoleId } from '../core/types';
-import { $, $$, $maybe, html, keepPlace, num, on, type Safe, scrollToTop, setHtml, toast } from '../ui/dom';
+import { $, $maybe, html, keepPlace, num, on, type Safe, scrollToTop, setHtml, toast } from '../ui/dom';
 import { icon } from '../ui/icons';
 import type { PageHandle } from '../ui/shell';
 import { attr, type Column, facts, kindTag, logItem, mark, money, orderLink, pageHead, panel, price, statusMark, table } from '../ui/widgets';
@@ -74,7 +74,7 @@ function columns(text: string): Safe[] {
 }
 
 /** 原文，把每個讀到的值標出來。 */
-function original(inv: Invoice, flags: Flag[]): Safe {
+function original(inv: Invoice, flags: Flag[], editing: FieldPath | null): Safe {
   const { fields } = inv;
   const spans = !fields
     ? []
@@ -89,7 +89,7 @@ function original(inv: Invoice, flags: Flag[]): Safe {
     parts.push(...columns(inv.text.slice(at, span.start)));
     const bad = flags.some((f) => f.path === path);
     parts.push(
-      html`<mark class="${bad ? 'is-bad' : ''}" data-mark="${path}" title="${pathName(path)}">${columns(inv.text.slice(span.start, span.end))}</mark>`,
+      html`<mark class="${bad ? 'is-bad' : ''} ${path === editing ? 'is-on' : ''}" data-mark="${path}" title="${pathName(path)}">${columns(inv.text.slice(span.start, span.end))}</mark>`,
     );
     at = span.end;
   }
@@ -130,7 +130,7 @@ function readingSection(inv: Invoice, busy: boolean, editing: FieldPath | null, 
       }</p>`;
   const cell = (path: FieldPath) => fieldCell(inv, path, flags, editing, editable);
   const body = html`<div class="read">
-      <div class="read-paper"><h3>原文</h3>${original(inv, flags)}</div>
+      <div class="read-paper"><h3>原文<span class="phone-only">，可以左右滑</span></h3>${original(inv, flags, editing)}</div>
       <div class="read-fields"><h3>讀到的欄位</h3>${how}
       ${
         fields
@@ -146,8 +146,8 @@ function readingSection(inv: Invoice, busy: boolean, editing: FieldPath | null, 
             }
             ${error ? html`<p class="error" role="alert">${error}</p>` : ''}
             <dl class="fields">${(Object.keys(HEAD_NAME) as (keyof typeof HEAD_NAME)[]).map((k) => html`<div data-row="${k}"><dt>${HEAD_NAME[k]}</dt><dd>${cell(k)}</dd></div>`)}</dl>
-            <div class="table-wrap" tabindex="0" role="region" aria-label="讀到的明細"><table class="table lines"><thead><tr>${Object.entries(LINE_NAME).map(([k, name]) => html`<th scope="col" class="${k === 'name' || k === 'unit' ? '' : 'num'}">${name}</th>`)}</tr></thead>
-              <tbody>${fields.lines.map((_, i) => html`<tr>${(Object.keys(LINE_NAME) as (keyof typeof LINE_NAME)[]).map((k) => html`<td class="${k === 'name' || k === 'unit' ? '' : 'num'}">${cell(`lines.${i}.${k}`)}</td>`)}</tr>`)}</tbody></table></div>`
+            <div class="table-wrap" tabindex="0" role="region" aria-label="讀到的明細"><table class="table lines is-cards"><thead><tr>${Object.entries(LINE_NAME).map(([k, name]) => html`<th scope="col" class="${k === 'name' || k === 'unit' ? '' : 'num'}">${name}</th>`)}</tr></thead>
+              <tbody>${fields.lines.map((_, i) => html`<tr>${(Object.keys(LINE_NAME) as (keyof typeof LINE_NAME)[]).map((k) => html`<td class="${k === 'name' ? 'is-wide' : k === 'unit' ? '' : 'num'}" data-h="${LINE_NAME[k]}">${cell(`lines.${i}.${k}`)}</td>`)}</tr>`)}</tbody></table></div>`
           : ''
       }</div></div>`;
   return panel('read', '1 讀取與核對', '讀到的值要在原文裡找得到，金額要算得起來', body);
@@ -381,7 +381,7 @@ export function mount(root: HTMLElement): PageHandle {
           { head: '發票金額', cell: (i) => (i.fields?.total ? money(i.fields.total) : '—'), num: true },
           { head: '差額', cell: (i) => (i.match ? (i.match.diff ? money(i.match.diff) : '0') : '—'), num: true },
           { head: '狀態', cell: statusMark, tight: true },
-          { head: '下一步', cell: (i) => todoText(i) || '—' },
+          { head: '下一步', cell: (i) => todoText(i) || '—', wide: true },
         ];
     return html`<div class="list" id="list">
       <div class="tabs" role="group" aria-label="篩選">
@@ -460,7 +460,17 @@ export function mount(root: HTMLElement): PageHandle {
     el.focus({ preventScroll: true });
   };
   const light = (path: string | undefined, onOff: boolean) => {
-    if (path) for (const el of $$(`[data-mark="${CSS.escape(path)}"]`, root)) el.classList.toggle('is-on', onOff);
+    const el = path && $maybe(`[data-mark="${CSS.escape(path)}"]`, root);
+    if (!el) return;
+    el.classList.toggle('is-on', onOff || path === editing);
+    if (onOff) reveal(el);
+  };
+  /** 原文比畫面寬的時候（手機），把標起來的值捲進框裡。只捲原文，不動整頁。 */
+  const reveal = (el: HTMLElement) => {
+    const paper = el.closest('.paper');
+    if (!paper) return;
+    const [box, frame] = [el.getBoundingClientRect(), paper.getBoundingClientRect()];
+    if (box.right > frame.right || box.left < frame.left) paper.scrollLeft += box.left - frame.left - 40;
   };
   const val = <T extends HTMLElement & { value: string }>(sel: string) => $maybe<T>(sel, root)?.value ?? '';
   const keepForm = () => {
@@ -494,6 +504,7 @@ export function mount(root: HTMLElement): PageHandle {
       const input = $<HTMLInputElement>('#edit-input', root);
       input.focus();
       input.select();
+      light(el.dataset.path, true);
     }),
     on(root, 'click', '[data-cancel]', () => {
       const path = editing;
