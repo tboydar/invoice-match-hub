@@ -108,7 +108,7 @@ function suppliers(): Safe {
     { head: '供應商', cell: (r) => r.name },
     { head: '結案', cell: (r) => r.count, num: true },
     {
-      head: '沒有人動手就放行',
+      head: '沒有人動手',
       cell: (r) =>
         html`<span class="cell-bar">${r.free}${segbar([
           { tone: 'auto', value: r.free },
